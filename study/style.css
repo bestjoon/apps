@@ -50,3 +50,33 @@ main.player{height:100dvh;min-height:0;padding-top:calc(10px + env(safe-area-ins
 .pl{flex:none;padding-top:6px;border-top:1px solid var(--line)}.pl input{width:100%;height:28px;margin:0;accent-color:var(--a)}.tm{display:flex;justify-content:space-between;font-size:13.5px;color:var(--sub);font-variant-numeric:tabular-nums}
 .ct{display:flex;align-items:center;justify-content:space-between}.ct .sm{width:84px;padding:6px 4px}.big{width:60px;height:60px}.big svg{width:28px;height:28px}#pe{margin:6px 0 0;min-height:0;text-align:center}#pe:empty{display:none}
 .focus .tx{display:none}.focus .scene{flex:1;font-size:20px;overflow:auto}.focus .scene.cardx{display:flex}.focus .scene h3{font-size:24px}.focus .scene i{font-size:23px;margin:8px 0}.focus .wd .w{font-size:44px}.focus .wd .m{font-size:26px}.focus .wd .ex{font-size:22px}.focus .wd .ko{font-size:18px}
+
+/* 마우스와 키보드를 쓰는 기기 */
+.kb{display:none}
+@media(hover:hover) and (pointer:fine){
+.kb{display:block;color:var(--sub);font-size:14px;margin:14px 0 0}.pl .kb{text-align:center;margin:8px 0 0}
+kbd{font:600 12.5px/1 inherit;font-family:inherit;border:1px solid var(--line);border-bottom-width:2px;border-radius:6px;padding:2px 7px;background:var(--card);margin-left:6px}
+.it[href]:hover,.ln:hover{background:var(--soft)}.opts button:not(:disabled):hover,.chips button:not(:disabled):hover,.weeks button:not(.on):hover{border-color:var(--a)}#tabs a:hover{color:var(--a)}.pri:hover{filter:brightness(1.08)}}
+/* PC: 왼쪽 메뉴, 넓은 본문 */
+@media(min-width:900px){
+body,body.run{padding-left:208px}
+#tabs,body.run #tabs{display:flex;flex-direction:column;justify-content:flex-start;inset:0 auto 0 0;width:208px;gap:4px;padding:28px 14px;border-top:0;border-right:1px solid var(--line)}
+#tabs::before{content:"영어 학습";font-size:20px;font-weight:800;padding:0 12px 18px}
+#tabs a{flex:none;max-width:none;flex-direction:row;gap:12px;font-size:16.5px;padding:12px}#tabs a.on{background:var(--soft)}
+main,body.run main{max-width:1040px;padding:36px 40px 48px}body.run main{max-width:720px}body.run main.player{max-width:1240px}
+h1{font-size:30px}
+.list{display:grid;grid-template-columns:1fr 1fr;gap:12px;background:none;border:0;border-radius:0;overflow:visible}.it,.it:first-child{background:var(--card);border:1px solid var(--line);border-radius:14px}
+.list .it:only-child{grid-column:1/-1}
+.row{max-width:520px}body.run .row{max-width:none}
+.weeks,.player .weeks{flex-wrap:wrap;overflow:visible;margin-left:0;margin-right:0;padding:0}
+.gc{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px}.gc .cardx{margin:0}main>.pri.full,.step{max-width:420px}body.run .step{max-width:none}
+.flash{flex:none;height:min(440px,calc(100dvh - 300px));min-height:300px}.flash .w{font-size:52px}
+.fb{margin-top:0}.opts{grid-template-columns:1fr 1fr}
+.step{width:100%}textarea{min-height:120px}}
+/* 팟캐스트: PC와 가로로 눕힌 휴대폰에서는 판서와 대본을 나란히 */
+@media(min-width:900px),(min-width:640px) and (orientation:landscape) and (max-height:500px){
+main.player{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto;column-gap:20px;max-width:1240px}
+.player .top,.player .weeks,.player .pl{grid-column:1/-1}.player .scene{margin:0 0 10px;min-height:0;overflow:auto}.player .scene.cardx{display:flex;justify-content:safe center}.player .tx{margin:0 0 10px}.focus .scene{grid-column:1/-1}}
+@media(min-width:900px){body.run main.player{padding-top:22px;padding-bottom:14px!important}.player .scene{padding:24px 36px;font-size:19px}.player .scene h3{font-size:24px}.player .scene i{font-size:22px;margin:8px 0}.wd .w{font-size:46px}.wd .m{font-size:25px}.wd .ex{font-size:21px}.wd .ko{font-size:17px}.ct{justify-content:center;gap:18px}}
+@media(min-width:640px) and (orientation:landscape) and (max-height:500px){main.player{grid-template-rows:auto minmax(0,1fr) auto}.player .weeks{display:none}.player .scene{padding:8px 16px}.player .top{margin-bottom:2px}.wd .w{font-size:26px}.big{width:48px;height:48px;min-height:48px}.tm{margin-top:-4px}.ct{justify-content:center;gap:16px}}
+@media(min-width:600px) and (max-width:899px){main{max-width:700px}}

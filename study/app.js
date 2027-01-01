@@ -64,7 +64,7 @@ const quit=h=>{$('#quit').onclick=()=>go(h)};
 function cards(i){
   const d=DAYS[i];if(!d)return go('#/words');let k=0,open=false;
   const draw=()=>{const w=d.words[k];
-    app.innerHTML=bar(k,15)+`<button class="flash" id="f" aria-label="카드 뒤집기"><span class="w">${w.w}</span><span class="ipa">[${w.ipa}]</span>${open?`<span class="m">${pos(w)} ${w.m}</span><span class="ex" lang="en">${esc(w.ex)}</span><span class="ko">${w.ko}</span>`:'<span class="hint">뜻을 떠올린 다음 카드를 누르세요</span>'}</button>
+    app.innerHTML=bar(k,15)+`<button class="flash" id="f" aria-label="카드 뒤집기"><span class="w">${w.w}</span><span class="ipa">[${w.ipa}]</span>${open?`<span class="m">${pos(w)} ${w.m}</span><span class="ex" lang="en">${esc(w.ex)}</span><span class="ko">${w.ko}</span>`:'<span class="hint">뜻을 떠올린 다음 카드를 누르세요<span class="kb"><kbd>Space</kbd> 뜻 보기, 다음 <kbd>←</kbd> 이전 <kbd>S</kbd> 발음</span></span>'}</button>
     <div class="tools"><button id="s1">${spk.replace('<svg','<svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"')}단어</button><button id="s2">천천히</button>${open?'<button id="s3">예문</button>':''}</div>
     <div class="row"><button id="p" ${k?'':'disabled style="opacity:.35"'}>이전</button><button class="pri" id="n">${!open?'뜻 보기':k<14?'다음':'퀴즈 풀기'}</button></div>`;
     quit('#/day/'+i);$('#f').onclick=()=>{open=!open;draw()};$('#s1').onclick=()=>say(w.w);$('#s2').onclick=()=>say(w.w,.5);if(open)$('#s3').onclick=()=>say(w.ex);
@@ -100,7 +100,7 @@ function gram(){
 }
 function gday(i){
   const g=GRAMMAR[i];if(!g)return go('#/grammar');
-  app.innerHTML=`<p class="sub"><a href="#/grammar" style="color:var(--a)">문법 목록</a></p><h1>${g.title}</h1><p class="sub" style="margin-bottom:16px">${nice(g.date)}</p>${g.cards.map(c=>`<section class="cardx"><h3>${c[0]}</h3>${c[1]}</section>`).join('')}<a class="btn pri full" href="#/gq/${i}">문제 풀기</a>`;
+  app.innerHTML=`<p class="sub"><a href="#/grammar" style="color:var(--a)">문법 목록</a></p><h1>${g.title}</h1><p class="sub" style="margin-bottom:16px">${nice(g.date)}</p><div class="gc">${g.cards.map(c=>`<section class="cardx"><h3>${c[0]}</h3>${c[1]}</section>`).join('')}</div><a class="btn pri full" href="#/gq/${i}">문제 풀기</a>`;
 }
 function gquiz(i){
   const g=GRAMMAR[i];if(!g)return go('#/grammar');
@@ -113,7 +113,7 @@ function run(Q,opt){
   const norm=s=>s.toLowerCase().replace(/[.?!]/g,'').replace(/\s+/g,' ').trim();
   const draw=()=>{
     const q=Q[k];if(!q)return end();let got=[];
-    app.innerHTML=bar(k,Q.length)+`<div class="ask">${q.q}${q.say?`<div style="margin-top:10px"><button class="ic" id="say" aria-label="발음 듣기">${spk}</button></div>`:''}</div><div id="a"></div><div class="fb" id="fb" aria-live="polite"></div>`;
+    app.innerHTML=bar(k,Q.length)+`<div class="ask">${q.q}${q.say?`<div style="margin-top:10px"><button class="ic" id="say" aria-label="발음 듣기">${spk}</button></div>`:''}</div><div id="a"></div><p class="kb">${q.t==='c'?'<kbd>1</kbd>~<kbd>4</kbd> 고르기 ':''}<kbd>Enter</kbd> ${q.t==='c'?'다음':'확인, 다음'}</p><div class="fb" id="fb" aria-live="polite"></div>`;
     quit(opt.back);scrollTo(0,0);if(q.say){$('#say').onclick=()=>say(q.say);if(q.auto)say(q.say)}
     const A=$('#a'),F=$('#fb');
     const done=good=>{if(good)ok++;else miss.push(q);if(q.w)mark(q.w.w,good);
@@ -142,7 +142,7 @@ function record(){
   app.innerHTML=`<h1>기록</h1><p class="sub">퀴즈에 나온 단어 ${seen}개, 오래 기억한 단어 ${strong}개, 끝까지 들은 팟캐스트 ${heard}편</p>
   <h2>학습일별 최고 점수</h2>${rows.length||tests.length?`<div class="list">${rows.map(r=>link(`#/day/${r.i}`,`${r.i+1}일차 ${r.d.theme}`,r.txt,nice(r.at).replace(/\(.*/,''))).join('')}${tests.map(([w,r])=>link(`#/quiz/week/${w}`,`${w}주차 단어 테스트`,`${r.best}/20`,nice(r.at).replace(/\(.*/,''))).join('')}</div>`:'<p class="sub">아직 푼 퀴즈가 없어요. 오늘 할 일부터 시작해 보세요.</p>'}
   ${hard.length?`<h2>자주 틀리는 단어</h2><div class="list">${hard.map(([w,r])=>`<div class="it"><div class="g"><b>${w}</b><span>${pos(BY[w])} ${BY[w].m}</span></div><div class="e">${r.x}번 틀림</div></div>`).join('')}</div>`:''}
-  <h2>기록 보내기와 옮기기</h2><p class="sub">기록은 이 휴대폰에만 저장됩니다. 휴대폰을 바꾸거나 브라우저 데이터를 지우기 전에 백업하세요.</p>
+  <h2>기록 보내기와 옮기기</h2><p class="sub">기록은 지금 쓰는 기기에만 저장되어 휴대폰과 PC의 기록은 따로 쌓입니다. 옮기려면 백업을 복사해 다른 기기에서 불러오세요.</p>
   <div class="step"><button id="sh" class="full">부모님께 기록 보내기</button><div class="row"><button id="bk">백업 복사</button><button id="rs">백업 불러오기</button></div><div id="io" aria-live="polite"></div></div>`;
   const io=$('#io'),copy=async(t,msg)=>{try{await navigator.clipboard.writeText(t);io.innerHTML=`<p>${msg}</p>`}catch(e){io.innerHTML='<p>아래 글을 길게 눌러 복사하세요.</p><textarea readonly></textarea>';io.lastChild.value=t;io.lastChild.select()}};
   $('#sh').onclick=async()=>{const t=`영어 학습 기록 (${nice(ymd())})\n`+([...rows.map(r=>`${r.i+1}일차 ${r.d.theme}: ${r.txt}`),...tests.map(([w,r])=>`${w}주차 단어 테스트: ${r.best}/20`)].join('\n')||'아직 푼 퀴즈가 없습니다.')+`\n끝까지 들은 팟캐스트: ${heard}편`+(hard.length?`\n자주 틀리는 단어: ${hard.map(x=>x[0]).join(', ')}`:'');
@@ -171,7 +171,7 @@ async function pod(i){
   let html='',pc=-1;L.forEach((l,j)=>{const c=chOf(l[0]);if(c!==pc){html+=`<h3>${C[c][1]}</h3>`;pc=c}if(dup[j])return;html+=`<button class="ln ${l[1]}${veil[j]?' veil':''}" data-j="${j}">${NAME[l[1]]?`<small>${NAME[l[1]]}</small>`:''}<span${l[1]==='E'?' lang="en"':''}>${l[2]}</span></button>`});
   app.innerHTML=top+`<div class="weeks chs">${C.map((c,j)=>`<button data-c="${j}">${c[1].replace(/ 60개.*/,' 60개')}</button>`).join('')}</div><section class="scene" id="sc" aria-live="off"></section><div class="tx" id="tx">${html}</div>
   <div class="pl"><input type="range" id="sk" min="0" max="${P.dur}" step="1" value="0" aria-label="재생 위치"><div class="tm"><span id="t0">0:00</span><span>${clock(P.dur)}</span></div>
-  <div class="ct"><button id="sp" class="sm" aria-label="재생 속도">1배속</button><button class="ic" id="b10" aria-label="10초 뒤로">${svg('back')}</button><button class="ic pri big" id="pp" aria-label="재생">${svg('play')}</button><button class="ic" id="f10" aria-label="10초 앞으로">${svg('fwd')}</button><button id="fo" class="sm" aria-pressed="false">크게 보기</button></div><p id="pe" class="sub" role="status"></p></div>`;
+  <div class="ct"><button id="sp" class="sm" aria-label="재생 속도">1배속</button><button class="ic" id="b10" aria-label="10초 뒤로">${svg('back')}</button><button class="ic pri big" id="pp" aria-label="재생">${svg('play')}</button><button class="ic" id="f10" aria-label="10초 앞으로">${svg('fwd')}</button><button id="fo" class="sm" aria-pressed="false">크게 보기</button></div><p class="kb"><kbd>Space</kbd> 재생, 멈춤 <kbd>←</kbd> <kbd>→</kbd> 10초 이동</p><p id="pe" class="sub" role="status"></p></div>`;
   quit('#/pods');const tx=$('#tx'),sc=$('#sc');let ls=-2,lk='',lc=-1,far=0,hold=0,drag=false;
   const saved=S.p[pk(i)]||{t:0};if(au.dataset.k!==P.src){au.src=P.src;au.dataset.k=P.src}
   const start=saved.t>5&&saved.t<P.dur-5?saved.t:0;far=start;
@@ -197,7 +197,7 @@ async function pod(i){
   app.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{seek(C[+b.dataset.c][0]);play()});
   tx.onclick=e=>{const b=e.target.closest('.ln');if(b){seek(L[+b.dataset.j][0]);play()}};['touchmove','wheel'].forEach(n=>tx.addEventListener(n,()=>{hold=Date.now()+5000},{passive:true}));
   $('#fo').onclick=e=>{const on=app.classList.toggle('focus');e.currentTarget.textContent=on?'대본 보기':'크게 보기';e.currentTarget.setAttribute('aria-pressed',on)};
-  const dl=$('#dl');if(!('caches'in window))dl.remove();else{const has=async()=>!!(await(await caches.open(ACACHE)).match(P.src));const st=async()=>{dl.textContent=await has()?'저장됨':'저장';dl.setAttribute('aria-label',dl.textContent==='저장'?'휴대폰에 저장하기':'저장한 파일 지우기')};st();
+  const dl=$('#dl');if(!('caches'in window))dl.remove();else{const has=async()=>!!(await(await caches.open(ACACHE)).match(P.src));const st=async()=>{dl.textContent=await has()?'저장됨':'저장';dl.setAttribute('aria-label',dl.textContent==='저장'?'기기에 저장하기':'저장한 파일 지우기')};st();
     dl.onclick=async()=>{const c=await caches.open(ACACHE);if(await has()){await c.delete(P.src);return st()}dl.disabled=true;dl.textContent='저장 중';try{const r=await fetch(P.src);if(r.status!==200)throw 0;await c.put(P.src,r);await c.add(P.src.replace('.mp3','.json'));if(cur===i)$('#pe').textContent='저장했습니다. 인터넷 없이도 들을 수 있어요.'}catch(e){if(cur===i)$('#pe').textContent='저장하지 못했습니다. 인터넷 연결과 저장 공간을 확인하세요.'}dl.disabled=false;st()}}
   if('mediaSession'in navigator){const m=navigator.mediaSession;m.metadata=new MediaMetadata({title:P.title,artist:'영어 학습',album:nice(P.date),artwork:[{src:'icon-512.png',sizes:'512x512',type:'image/png'}]});[['play',play],['pause',()=>au.pause()],['seekbackward',()=>seek(au.currentTime-10)],['seekforward',()=>seek(au.currentTime+10)],['previoustrack',()=>seek(au.currentTime-10)],['nexttrack',()=>seek(au.currentTime+10)]].forEach(([a,f])=>{try{m.setActionHandler(a,f)}catch(e){}})}
   seek(start);tick();btn();
@@ -211,6 +211,14 @@ function route(){
   document.querySelectorAll('#tabs a').forEach(a=>{const on=a.dataset.t===tab;a.classList.toggle('on',on);on?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')});
   ({words,record,pods,pod:()=>pod(+p[1]),grammar:gram,day:()=>day(+p[1]),cards:()=>cards(+p[1]),quiz:()=>quiz(p[1],p[2]),g:()=>gday(+p[1]),gq:()=>gquiz(+p[1])}[r]||home)();scrollTo(0,0);
 }
+// PC 키보드 조작
+addEventListener('keydown',e=>{
+  if(e.ctrlKey||e.metaKey||e.altKey||e.isComposing)return;const t=e.target,inp=/INPUT|TEXTAREA/.test(t.tagName),act=/BUTTON|^A$/.test(t.tagName),hit=s=>{const b=$(s);if(b&&!b.disabled){e.preventDefault();b.click()}},k=e.key;
+  if(inp)return;
+  if(app.classList.contains('player')){if(k===' '&&!act&&!e.repeat)hit('#pp');else if(k==='ArrowLeft')hit('#b10');else if(k==='ArrowRight')hit('#f10');return}
+  if($('#f')){if((k===' '||k==='Enter')&&!act&&!e.repeat||k==='ArrowRight')hit('#n');else if(k==='ArrowLeft')hit('#p');else if(k==='s'||k==='S'||k==='ㄴ')hit('#s1');return}
+  if($('.opts')&&/^[1-4]$/.test(k))hit(`.opts button:nth-child(${k})`);else if(k==='Enter'&&!act)hit($('#nx')?'#nx':'#ck');
+});
 addEventListener('hashchange',route);route();
 if('serviceWorker'in navigator&&isSecureContext)navigator.serviceWorker.register('sw.js');
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
