@@ -1,6 +1,6 @@
 'use strict';
 const $=s=>document.querySelector(s),app=$('#app'),KEY='study-en-v1';
-const load=()=>{try{return Object.assign({w:{},d:{},g:{},t:{}},JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){return{w:{},d:{},g:{},t:{}}}};
+const load=()=>{try{return Object.assign({w:{},d:{},g:{},t:{},p:{}},JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){return{w:{},d:{},g:{},t:{},p:{}}}};
 let S=load();const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const pad=n=>String(n).padStart(2,'0'),ymd=(d=new Date())=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 const plus=n=>{const d=new Date();d.setDate(d.getDate()+n);return ymd(d)};
@@ -8,6 +8,9 @@ const nice=s=>{const[y,m,d]=s.split('-').map(Number);return`${m}월 ${d}일(${'�
 const shuf=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const ALL=DAYS.flatMap((d,i)=>d.words.map(w=>Object.assign(w,{day:i}))),BY=Object.fromEntries(ALL.map(w=>[w.w,w]));
+// 품사 표시: 색 동그라미. 두 가지로 쓰이는 단어는 동그라미도 두 개
+const POSN={명:'명사',동:'동사',형:'형용사',부:'부사',전:'전치사',접:'접속사'},PI=Object.keys(POSN);
+const pos=w=>`<span class="ps">${w.pos.split(' ').map(x=>`<abbr class="p${PI.indexOf(x)}" role="img" aria-label="${POSN[x]}" title="${POSN[x]}">${x}</abbr>`).join('')}</span>`;
 const PASS=.8,BOX=[0,1,3,7,14];
 const spk='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9zM16.5 9a4 4 0 010 6M19 6.5a8 8 0 010 11"/></svg>';
 const xic='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
@@ -29,12 +32,13 @@ const link=(h,a,b,e='',ok)=>`<a class="it" href="${h}"><div class="g"><b>${a}</b
 const res=(r,n)=>r?`${r.best}/${n}${passed(r,n)?' 통과':''}`:'';
 
 function home(){
-  const{i,exact,before}=today(),d=DAYS[i],g=GRAMMAR.findIndex(x=>x.date===d.date),n=due().length,done=DAYS.filter((_,k)=>passed(S.d[k],15)).length,rev=!exact&&!before;
+  const{i,exact,before}=today(),d=DAYS[i],g=GRAMMAR.findIndex(x=>x.date===d.date),n=due().length,done=DAYS.filter((_,k)=>passed(S.d[k],15)).length,rev=!exact&&!before,pi=podToday();
   app.innerHTML=`<h1>${nice(ymd())}</h1><p class="sub">${before?'첫 학습일은 1월 4일(월)입니다. 미리 해 봐도 좋아요.':exact?`${d.week}주차, ${i+1}일차 학습일입니다.`:`${d.week}주차에 배운 것을 복습하는 날입니다.`}</p>
   <div class="bar" role="img" aria-label="29일 중 ${done}일 통과"><i style="width:${done/29*100}%"></i></div><p class="sub">29일 중 ${done}일 통과</p>
   <h2>오늘 할 일</h2><div class="list">
   ${n?link('#/quiz/due','복습할 단어',`틀렸거나 다시 볼 때가 된 단어`,`${n}개`):''}
   ${rev?link(`#/quiz/week/${d.week}`,`${d.week}주차 단어 테스트`,'그 주 단어에서 20문제',res(S.t[d.week],20),passed(S.t[d.week],20)):''}
+  ${pi>=0?link(`#/pod/${pi}`,`팟캐스트: ${PODS[pi].title}`,`${mins(PODS[pi].dur)} 듣기, 화면으로 내용 보기`,podRes(pi),podDone(pi)):''}
   ${link(`#/cards/${i}`,`단어 카드: ${d.theme}`,`${i+1}일차 단어 15개 보고 듣기`,S.d[i]&&S.d[i].seen?'봤어요':'')}
   ${link(`#/quiz/day/${i}`,'단어 퀴즈','15문제, 12개 이상 맞으면 통과',res(S.d[i]&&S.d[i].c?S.d[i]:null,15),passed(S.d[i],15))}
   ${g>=0?link(`#/g/${g}`,`문법: ${GRAMMAR[g].title}`,'설명 읽고 문제 15개',res(S.g[g],GRAMMAR[g].q.length),passed(S.g[g],GRAMMAR[g].q.length)):''}</div>`;
@@ -42,7 +46,7 @@ function home(){
 let wk=0;
 function words(){
   if(!wk)wk=DAYS[today().i].week;
-  app.innerHTML=`<h1>단어</h1><p class="sub">8주 동안 435개, 하루 15개</p><div class="weeks">${[1,2,3,4,5,6,7,8].map(k=>`<button data-w="${k}" class="${k===wk?'on':''}" aria-pressed="${k===wk}">${k}주</button>`).join('')}</div>
+  app.innerHTML=`<h1>단어</h1><p class="sub">8주 동안 435개, 하루 15개</p><p class="legend">${PI.map((x,i)=>`<span><abbr class="p${i}" aria-hidden="true">${x}</abbr>${POSN[x]}</span>`).join('')}</p><div class="weeks">${[1,2,3,4,5,6,7,8].map(k=>`<button data-w="${k}" class="${k===wk?'on':''}" aria-pressed="${k===wk}">${k}주</button>`).join('')}</div>
   <div class="list">${DAYS.map((d,i)=>d.week===wk?link(`#/day/${i}`,`${i+1}일차 ${d.theme}`,nice(d.date),res(S.d[i]&&S.d[i].c?S.d[i]:null,15),passed(S.d[i],15)):'').join('')}
   ${link(`#/quiz/week/${wk}`,`${wk}주차 단어 테스트`,'그 주 단어에서 20문제',res(S.t[wk],20),passed(S.t[wk],20))}</div>`;
   app.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{wk=+b.dataset.w;words()});
@@ -51,7 +55,7 @@ function words(){
 function day(i){
   const d=DAYS[i];if(!d)return go('#/words');
   app.innerHTML=`<p class="sub"><a href="#/words" style="color:var(--a)">단어 목록</a></p><h1>${d.theme}</h1><p class="sub">${i+1}일차, ${nice(d.date)}</p><div class="row" style="margin:10px 0 18px"><a class="btn" href="#/cards/${i}">카드로 외우기</a><a class="btn pri" href="#/quiz/day/${i}">퀴즈 풀기</a></div>
-  <div class="list">${d.words.map(w=>`<div class="it word"><div class="g"><b>${w.w}<span class="ipa">[${w.ipa}]</span></b><span>${w.pos.replace(' ','·')} ${w.m}</span><span class="ex" lang="en">${esc(w.ex)}</span><span>${w.ko}</span></div><button class="ic" data-s="${w.w}" aria-label="${w.w} 발음 듣기">${spk}</button></div>`).join('')}</div>`;
+  <div class="list">${d.words.map(w=>`<div class="it word"><div class="g"><b>${w.w}<span class="ipa">[${w.ipa}]</span></b><span>${pos(w)} ${w.m}</span><span class="ex" lang="en">${esc(w.ex)}</span><span>${w.ko}</span></div><button class="ic" data-s="${w.w}" aria-label="${w.w} 발음 듣기">${spk}</button></div>`).join('')}</div>`;
   app.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>say(b.dataset.s));
 }
 const bar=(k,n)=>`<div class="top"><button class="ic" id="quit" aria-label="그만하기">${xic}</button><div class="bar"><i style="width:${k/n*100}%"></i></div><div class="n">${Math.min(k+1,n)}/${n}</div></div>`;
@@ -60,7 +64,7 @@ const quit=h=>{$('#quit').onclick=()=>go(h)};
 function cards(i){
   const d=DAYS[i];if(!d)return go('#/words');let k=0,open=false;
   const draw=()=>{const w=d.words[k];
-    app.innerHTML=bar(k,15)+`<button class="flash" id="f" aria-label="카드 뒤집기"><span class="w">${w.w}</span><span class="ipa">[${w.ipa}]</span>${open?`<span class="m">${w.pos.replace(' ','·')} ${w.m}</span><span class="ex" lang="en">${esc(w.ex)}</span><span class="ko">${w.ko}</span>`:'<span class="hint">뜻을 떠올린 다음 카드를 누르세요</span>'}</button>
+    app.innerHTML=bar(k,15)+`<button class="flash" id="f" aria-label="카드 뒤집기"><span class="w">${w.w}</span><span class="ipa">[${w.ipa}]</span>${open?`<span class="m">${pos(w)} ${w.m}</span><span class="ex" lang="en">${esc(w.ex)}</span><span class="ko">${w.ko}</span>`:'<span class="hint">뜻을 떠올린 다음 카드를 누르세요</span>'}</button>
     <div class="tools"><button id="s1">${spk.replace('<svg','<svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"')}단어</button><button id="s2">천천히</button>${open?'<button id="s3">예문</button>':''}</div>
     <div class="row"><button id="p" ${k?'':'disabled style="opacity:.35"'}>이전</button><button class="pri" id="n">${!open?'뜻 보기':k<14?'다음':'퀴즈 풀기'}</button></div>`;
     quit('#/day/'+i);$('#f').onclick=()=>{open=!open;draw()};$('#s1').onclick=()=>say(w.w);$('#s2').onclick=()=>say(w.w,.5);if(open)$('#s3').onclick=()=>say(w.ex);
@@ -75,7 +79,7 @@ function wrongs(w,n=3){const p=parts(w.m),f=x=>x!==w&&!parts(x.m).some(a=>p.incl
   for(const x of[...near,...same,...shuf(ALL.filter(f))]){if(out.length===n)break;if(!out.includes(x)&&!out.some(o=>parts(o.m).some(a=>parts(x.m).includes(a))))out.push(x)}return out}
 function wq(w,kind){
   const re=new RegExp('\\b'+w.w+'\\b','i');if(kind==='blank'&&!re.test(w.ex))kind='en';if(kind==='hear'&&!canSay)kind='ko';
-  const o=shuf([w,...wrongs(w)]),base={w,ans:w.w,why:`<b>${w.w} <span class="ipa">[${w.ipa}]</span></b>${w.m}<br><span lang="en">${esc(w.ex)}</span><br><span class="sub">${w.ko}</span>`};
+  const o=shuf([w,...wrongs(w)]),base={w,ans:w.w,why:`<b>${w.w} <span class="ipa">[${w.ipa}]</span></b>${pos(w)} ${w.m}<br><span lang="en">${esc(w.ex)}</span><br><span class="sub">${w.ko}</span>`};
   if(kind==='ko')return{...base,t:'c',q:`<small>뜻을 고르세요</small>${w.w}`,say:w.w,o:o.map(x=>x.m),ans:w.m};
   if(kind==='hear')return{...base,t:'c',q:'<small>잘 듣고 뜻을 고르세요</small>',say:w.w,auto:1,o:o.map(x=>x.m),ans:w.m};
   if(kind==='en')return{...base,t:'c',q:`<small>영어로 고르세요</small>${w.m}`,o:o.map(x=>x.w)};
@@ -134,26 +138,78 @@ function run(Q,opt){
 function record(){
   const seen=Object.keys(S.w).length,strong=Object.values(S.w).filter(r=>r.b>=3).length,hard=Object.entries(S.w).filter(([w,r])=>r.x>1&&BY[w]).sort((a,b)=>b[1].x-a[1].x).slice(0,10);
   const rows=DAYS.map((d,i)=>{const g=GRAMMAR.findIndex(x=>x.date===d.date),a=S.d[i]&&S.d[i].c?`단어 ${S.d[i].best}/15`:'',b=g>=0&&S.g[g]?`문법 ${S.g[g].best}/${S.g[g].n}`:'';return a||b?{i,d,txt:[a,b].filter(Boolean).join(', '),at:(S.d[i]&&S.d[i].at)||S.g[g].at}:null}).filter(Boolean);
-  const tests=Object.entries(S.t);
-  app.innerHTML=`<h1>기록</h1><p class="sub">퀴즈에 나온 단어 ${seen}개, 오래 기억한 단어 ${strong}개</p>
+  const tests=Object.entries(S.t),heard=PODS.filter((_,i)=>podDone(i)).length;
+  app.innerHTML=`<h1>기록</h1><p class="sub">퀴즈에 나온 단어 ${seen}개, 오래 기억한 단어 ${strong}개, 끝까지 들은 팟캐스트 ${heard}편</p>
   <h2>학습일별 최고 점수</h2>${rows.length||tests.length?`<div class="list">${rows.map(r=>link(`#/day/${r.i}`,`${r.i+1}일차 ${r.d.theme}`,r.txt,nice(r.at).replace(/\(.*/,''))).join('')}${tests.map(([w,r])=>link(`#/quiz/week/${w}`,`${w}주차 단어 테스트`,`${r.best}/20`,nice(r.at).replace(/\(.*/,''))).join('')}</div>`:'<p class="sub">아직 푼 퀴즈가 없어요. 오늘 할 일부터 시작해 보세요.</p>'}
-  ${hard.length?`<h2>자주 틀리는 단어</h2><div class="list">${hard.map(([w,r])=>`<div class="it"><div class="g"><b>${w}</b><span>${BY[w].m}</span></div><div class="e">${r.x}번 틀림</div></div>`).join('')}</div>`:''}
+  ${hard.length?`<h2>자주 틀리는 단어</h2><div class="list">${hard.map(([w,r])=>`<div class="it"><div class="g"><b>${w}</b><span>${pos(BY[w])} ${BY[w].m}</span></div><div class="e">${r.x}번 틀림</div></div>`).join('')}</div>`:''}
   <h2>기록 보내기와 옮기기</h2><p class="sub">기록은 이 휴대폰에만 저장됩니다. 휴대폰을 바꾸거나 브라우저 데이터를 지우기 전에 백업하세요.</p>
   <div class="step"><button id="sh" class="full">부모님께 기록 보내기</button><div class="row"><button id="bk">백업 복사</button><button id="rs">백업 불러오기</button></div><div id="io" aria-live="polite"></div></div>`;
   const io=$('#io'),copy=async(t,msg)=>{try{await navigator.clipboard.writeText(t);io.innerHTML=`<p>${msg}</p>`}catch(e){io.innerHTML='<p>아래 글을 길게 눌러 복사하세요.</p><textarea readonly></textarea>';io.lastChild.value=t;io.lastChild.select()}};
-  $('#sh').onclick=async()=>{const t=`영어 학습 기록 (${nice(ymd())})\n`+([...rows.map(r=>`${r.i+1}일차 ${r.d.theme}: ${r.txt}`),...tests.map(([w,r])=>`${w}주차 단어 테스트: ${r.best}/20`)].join('\n')||'아직 기록이 없습니다.')+(hard.length?`\n자주 틀리는 단어: ${hard.map(x=>x[0]).join(', ')}`:'');
+  $('#sh').onclick=async()=>{const t=`영어 학습 기록 (${nice(ymd())})\n`+([...rows.map(r=>`${r.i+1}일차 ${r.d.theme}: ${r.txt}`),...tests.map(([w,r])=>`${w}주차 단어 테스트: ${r.best}/20`)].join('\n')||'아직 푼 퀴즈가 없습니다.')+`\n끝까지 들은 팟캐스트: ${heard}편`+(hard.length?`\n자주 틀리는 단어: ${hard.map(x=>x[0]).join(', ')}`:'');
     if(navigator.share){try{await navigator.share({text:t});return}catch(e){if(e.name==='AbortError')return}}copy(t,'기록을 복사했습니다. 메신저에 붙여 넣으세요.')};
   $('#bk').onclick=()=>copy(JSON.stringify(S),'백업을 복사했습니다. 메모장이나 메신저에 붙여 넣어 보관하세요.');
-  $('#rs').onclick=()=>{io.innerHTML='<p>복사해 둔 백업을 붙여 넣으세요. 지금 기록은 백업 내용으로 바뀝니다.</p><textarea aria-label="백업 내용"></textarea><button class="pri full" style="margin-top:10px">불러오기</button><p id="er"></p>';io.querySelector('button').onclick=()=>{try{const o=JSON.parse(io.querySelector('textarea').value);if(!['w','d','g','t'].every(k=>o[k]&&typeof o[k]==='object'&&!Array.isArray(o[k])))throw 0;S=o;save();record()}catch(e){$('#er').textContent='백업 내용이 맞지 않습니다. 전체를 복사했는지 확인하세요.'}}};
+  $('#rs').onclick=()=>{io.innerHTML='<p>복사해 둔 백업을 붙여 넣으세요. 지금 기록은 백업 내용으로 바뀝니다.</p><textarea aria-label="백업 내용"></textarea><button class="pri full" style="margin-top:10px">불러오기</button><p id="er"></p>';io.querySelector('button').onclick=()=>{try{const o=JSON.parse(io.querySelector('textarea').value);if(!['w','d','g','t'].every(k=>o[k]&&typeof o[k]==='object'&&!Array.isArray(o[k])))throw 0;S=Object.assign({p:{}},o);save();record()}catch(e){$('#er').textContent='백업 내용이 맞지 않습니다. 전체를 복사했는지 확인하세요.'}}};
+}
+
+// 팟캐스트: 음성 파일과 화면 자료(podcast.js 목록, audio/*.json 장면과 대본)
+const au=new Audio();au.preload='metadata';let cur=-1;
+const mins=s=>`${Math.round(s/60)}분`,clock=s=>`${s/60|0}:${pad(s%60|0)}`,pk=i=>PODS[i].date,podDone=i=>!!(S.p[pk(i)]||{}).done;
+const podRes=i=>{const r=S.p[pk(i)];return!r?'':r.done?'들었어요':r.t>5?`${clock(r.t)}부터`:''};
+function podToday(){const t=ymd();let k=-1;PODS.forEach((p,i)=>{if(p.date<=t)k=i});if(k<0)return 0;const a=new Date(t),b=new Date(pk(k));return(a-b)/864e5<7-((b.getDay()+6)%7)?k:-1}
+function pods(){
+  app.innerHTML=`<h1>듣기</h1><p class="sub">그날 배울 단어와 문법을 팟캐스트로 듣습니다. 들으면서 화면으로 내용을 볼 수 있어요.</p><h2>1주차</h2><div class="list">${PODS.map((p,i)=>link(`#/pod/${i}`,p.title,`${nice(p.date)}, ${mins(p.dur)}`,podRes(i),podDone(i))).join('')}</div><p class="sub" style="margin-top:14px">2주차부터는 교재가 나오는 대로 추가됩니다. 목소리는 AI로 만들었습니다.</p>`;
+}
+const ACACHE='study-audio',ico={play:'<path d="M8 5l11 7-11 7z" fill="currentColor"/>',pause:'<path d="M8 5v14M16 5v14" stroke-width="4"/>',back:'<path d="M4 5v5h5M4.5 10a8 8 0 111 6"/>',fwd:'<path d="M20 5v5h-5M19.5 10a8 8 0 10-1 6"/>'},svg=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${ico[k]}</svg>`;
+async function pod(i){
+  const P=PODS[i];if(!P)return go('#/pods');cur=i;
+  const top=`<div class="top"><button class="ic" id="quit" aria-label="닫기">${xic}</button><div class="g"><b>${P.title}</b><span class="sub">${nice(P.date)}</span></div><button id="dl" class="sm">저장</button></div>`;
+  app.innerHTML=top+'<p class="sub">불러오는 중입니다.</p>';quit('#/pods');
+  let D;try{const r=await fetch(P.src.replace('.mp3','.json'));if(!r.ok)throw 0;D=await r.json()}catch(e){if(cur===i){app.innerHTML=top+'<p>불러오지 못했습니다. 인터넷 연결을 확인하고 다시 열어 주세요.</p>';quit('#/pods');$('#dl').remove()}return}
+  if(cur!==i)return;
+  const L=D.ln,C=D.ch,chOf=t=>{let k=0;C.forEach((c,j)=>{if(c[0]<=t+.05)k=j});return k},NAME={T:'선생님',S:'학생',E:''};
+  const veil=L.map(l=>/퀴즈|빠르게/.test(C[chOf(l[0])][1])),dup=L.map((l,j)=>j>1&&l[1]==='E'&&L[j-2][2]===l[2]&&L[j-2][3]===l[3]&&!!D.sc[l[3]].w);
+  let html='',pc=-1;L.forEach((l,j)=>{const c=chOf(l[0]);if(c!==pc){html+=`<h3>${C[c][1]}</h3>`;pc=c}if(dup[j])return;html+=`<button class="ln ${l[1]}${veil[j]?' veil':''}" data-j="${j}">${NAME[l[1]]?`<small>${NAME[l[1]]}</small>`:''}<span${l[1]==='E'?' lang="en"':''}>${l[2]}</span></button>`});
+  app.innerHTML=top+`<div class="weeks chs">${C.map((c,j)=>`<button data-c="${j}">${c[1].replace(/ 60개.*/,' 60개')}</button>`).join('')}</div><section class="scene" id="sc" aria-live="off"></section><div class="tx" id="tx">${html}</div>
+  <div class="pl"><input type="range" id="sk" min="0" max="${P.dur}" step="1" value="0" aria-label="재생 위치"><div class="tm"><span id="t0">0:00</span><span>${clock(P.dur)}</span></div>
+  <div class="ct"><button id="sp" class="sm" aria-label="재생 속도">1배속</button><button class="ic" id="b10" aria-label="10초 뒤로">${svg('back')}</button><button class="ic pri big" id="pp" aria-label="재생">${svg('play')}</button><button class="ic" id="f10" aria-label="10초 앞으로">${svg('fwd')}</button><button id="fo" class="sm" aria-pressed="false">크게 보기</button></div><p id="pe" class="sub" role="status"></p></div>`;
+  quit('#/pods');const tx=$('#tx'),sc=$('#sc');let ls=-2,lk='',lc=-1,far=0,hold=0,drag=false;
+  const saved=S.p[pk(i)]||{t:0};if(au.dataset.k!==P.src){au.src=P.src;au.dataset.k=P.src}
+  const start=saved.t>5&&saved.t<P.dur-5?saved.t:0;far=start;
+  const scene=(k,show)=>{const x=D.sc[k];if(!x)return;if(x.w){const w=BY[x.w],hide=x.of>15&&!show;sc.className='scene wd';sc.innerHTML=`<span class="cnt">${x.n}/${x.of}</span><div class="w" lang="en">${w.w}</div><div class="ipa">[${w.ipa}]</div><div class="m">${hide?'뜻을 말해 보세요':`${pos(w)} ${w.m}`}</div>${x.of>15?'':`<div class="ex" lang="en">${esc(w.ex)}</div><div class="ko">${w.ko}</div>`}`}else{sc.className='scene cardx';sc.innerHTML=`<h3>${x.h}</h3><div>${x.b}</div>`}};
+  const tick=()=>{if(cur!==i)return;const t=au.readyState?au.currentTime:start;far=Math.max(far,t);let j=-1;for(let k=0;k<L.length&&L[k][0]<=t+.05;k++)j=k;
+    // 판서가 대사보다 먼저 바뀌는 곳: 다음 대사 0.3초 전에 화면을 바꾼다
+    let sj=j;if(j+1<L.length&&L[j+1][0]-t<.3)sj=j+1;if(sj<0)sj=0;const show=L[sj][1]==='T',kk=L[sj][3]+(D.sc[L[sj][3]].of>15?'-'+show:'');if(kk!==lk){lk=kk;scene(L[sj][3],show)}
+    if(j!==ls){ls=j;let q=j;while(q>0&&dup[q])q-=1;tx.querySelectorAll('.ln').forEach(b=>{const n=+b.dataset.j;b.classList.toggle('on',n===q);if(veil[n])b.classList.toggle('veil',L[n][0]>far+.05)});
+      const on=tx.querySelector('.on');if(on&&Date.now()>hold)tx.scrollTo({top:on.offsetTop-tx.offsetTop-tx.clientHeight/3,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
+    const c=chOf(t);if(c!==lc){lc=c;app.querySelectorAll('[data-c]').forEach(b=>{const on=+b.dataset.c===c;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);if(on)b.parentNode.scrollLeft=b.offsetLeft-b.parentNode.offsetLeft-60})}
+    if(!drag)$('#sk').value=t;$('#t0').textContent=clock(drag?+$('#sk').value:t)};
+  const keep=()=>{const r=S.p[pk(i)]||{};r.t=Math.floor(au.currentTime);r.at=ymd();S.p[pk(i)]=r;save()};
+  const seek=t=>{t=Math.max(0,Math.min(P.dur-1,t));hold=0;ls=-2;if(au.readyState){au.currentTime=t;tick()}else au.addEventListener('loadedmetadata',()=>{au.currentTime=t;tick()},{once:true})};
+  const play=()=>{$('#pe').textContent='';const q=au.play();if(q)q.catch(e=>{if(e.name!=='AbortError'&&cur===i)$('#pe').textContent='재생하지 못했습니다. 인터넷 연결을 확인하고 다시 눌러 주세요.'})};
+  const btn=()=>{const b=$('#pp');if(cur!==i||!b)return;b.innerHTML=svg(au.paused?'play':'pause');b.setAttribute('aria-label',au.paused?'재생':'일시 정지')};
+  let last=0;au.ontimeupdate=()=>{tick();if(cur===i&&Math.abs(au.currentTime-last)>5){last=au.currentTime;keep()}};au.onplay=btn;au.onpause=()=>{btn();if(au.currentTime>1)keepFor(i)};
+  const keepFor=n=>{const r=S.p[pk(n)]||{};r.t=Math.floor(au.currentTime);r.at=ymd();S.p[pk(n)]=r;save()};
+  au.onended=()=>{const r=S.p[pk(i)]||{};r.done=1;r.t=0;r.at=ymd();S.p[pk(i)]=r;save();btn()};
+  au.onerror=()=>{if(cur===i)$('#pe').textContent='음성을 불러오지 못했습니다. 인터넷 연결을 확인하세요.'};
+  let rate=S.rate||1;const setR=()=>{au.defaultPlaybackRate=au.playbackRate=rate;$('#sp').textContent=`${rate}배속`};setR();$('#sp').onclick=()=>{rate={.8:1,1:1.2,1.2:.8}[rate]||1;S.rate=rate;save();setR()};
+  $('#pp').onclick=()=>au.paused?play():au.pause();$('#b10').onclick=()=>seek(au.currentTime-10);$('#f10').onclick=()=>seek(au.currentTime+10);
+  $('#sk').oninput=()=>{drag=true;$('#t0').textContent=clock(+$('#sk').value)};$('#sk').onchange=()=>{drag=false;seek(+$('#sk').value)};
+  app.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{seek(C[+b.dataset.c][0]);play()});
+  tx.onclick=e=>{const b=e.target.closest('.ln');if(b){seek(L[+b.dataset.j][0]);play()}};['touchmove','wheel'].forEach(n=>tx.addEventListener(n,()=>{hold=Date.now()+5000},{passive:true}));
+  $('#fo').onclick=e=>{const on=app.classList.toggle('focus');e.currentTarget.textContent=on?'대본 보기':'크게 보기';e.currentTarget.setAttribute('aria-pressed',on)};
+  const dl=$('#dl');if(!('caches'in window))dl.remove();else{const has=async()=>!!(await(await caches.open(ACACHE)).match(P.src));const st=async()=>{dl.textContent=await has()?'저장됨':'저장';dl.setAttribute('aria-label',dl.textContent==='저장'?'휴대폰에 저장하기':'저장한 파일 지우기')};st();
+    dl.onclick=async()=>{const c=await caches.open(ACACHE);if(await has()){await c.delete(P.src);return st()}dl.disabled=true;dl.textContent='저장 중';try{const r=await fetch(P.src);if(r.status!==200)throw 0;await c.put(P.src,r);await c.add(P.src.replace('.mp3','.json'));if(cur===i)$('#pe').textContent='저장했습니다. 인터넷 없이도 들을 수 있어요.'}catch(e){if(cur===i)$('#pe').textContent='저장하지 못했습니다. 인터넷 연결과 저장 공간을 확인하세요.'}dl.disabled=false;st()}}
+  if('mediaSession'in navigator){const m=navigator.mediaSession;m.metadata=new MediaMetadata({title:P.title,artist:'영어 학습',album:nice(P.date),artwork:[{src:'icon-512.png',sizes:'512x512',type:'image/png'}]});[['play',play],['pause',()=>au.pause()],['seekbackward',()=>seek(au.currentTime-10)],['seekforward',()=>seek(au.currentTime+10)],['previoustrack',()=>seek(au.currentTime-10)],['nexttrack',()=>seek(au.currentTime+10)]].forEach(([a,f])=>{try{m.setActionHandler(a,f)}catch(e){}})}
+  seek(start);tick();btn();
 }
 
 const go=h=>{if(location.hash===h)route();else location.hash=h};
 function route(){
-  if(canSay)speechSynthesis.cancel();
-  const p=(location.hash||'#/').slice(2).split('/'),r=p[0];document.body.classList.toggle('run',['cards','quiz','gq'].includes(r));
-  const tab={'':'home',quiz:'words',cards:'words',day:'words',words:'words',grammar:'grammar',g:'grammar',gq:'grammar',record:'record'}[r]||'home';
+  if(canSay)speechSynthesis.cancel();au.pause();cur=-1;
+  const p=(location.hash||'#/').slice(2).split('/'),r=p[0];app.classList.remove('focus');app.classList.toggle('player',r==='pod');document.body.classList.toggle('run',['cards','quiz','gq','pod'].includes(r));
+  const tab={'':'home',quiz:'words',cards:'words',day:'words',words:'words',grammar:'grammar',g:'grammar',gq:'grammar',pods:'pods',pod:'pods',record:'record'}[r]||'home';
   document.querySelectorAll('#tabs a').forEach(a=>{const on=a.dataset.t===tab;a.classList.toggle('on',on);on?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')});
-  ({words,record,grammar:gram,day:()=>day(+p[1]),cards:()=>cards(+p[1]),quiz:()=>quiz(p[1],p[2]),g:()=>gday(+p[1]),gq:()=>gquiz(+p[1])}[r]||home)();scrollTo(0,0);
+  ({words,record,pods,pod:()=>pod(+p[1]),grammar:gram,day:()=>day(+p[1]),cards:()=>cards(+p[1]),quiz:()=>quiz(p[1],p[2]),g:()=>gday(+p[1]),gq:()=>gquiz(+p[1])}[r]||home)();scrollTo(0,0);
 }
 addEventListener('hashchange',route);route();
 if('serviceWorker'in navigator&&isSecureContext)navigator.serviceWorker.register('sw.js');
