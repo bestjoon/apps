@@ -32,7 +32,7 @@ const link=(h,a,b,e='',ok)=>`<a class="it" href="${h}"><div class="g"><b>${a}</b
 const res=(r,n)=>r?`${r.best}/${n}${passed(r,n)?' 통과':''}`:'';
 
 function home(){
-  const{i,exact,before}=today(),d=DAYS[i],g=GRAMMAR.findIndex(x=>x.date===d.date),n=due().length,done=DAYS.filter((_,k)=>passed(S.d[k],15)).length,rev=!exact&&!before,pi=podToday(),ti=pi<0?-1:TALKS.findIndex(x=>x.date===PODS[pi].date);
+  const{i,exact,before}=today(),d=DAYS[i],g0=GRAMMAR.findIndex(x=>x.date===ymd()),g=g0>=0?g0:GRAMMAR.findIndex(x=>x.date===d.date),n=due().length,done=DAYS.filter((_,k)=>passed(S.d[k],15)).length,rev=!exact&&!before,pi=podToday(),ti=pi<0?-1:TALKS.findIndex(x=>x.date===PODS[pi].date);
   app.innerHTML=`<h1>${nice(ymd())}</h1><p class="sub">${before?'첫 학습일은 1월 4일(월)입니다. 미리 해 봐도 좋아요.':exact?`${d.week}주차, ${i+1}일차 학습일입니다.`:`${d.week}주차에 배운 것을 복습하는 날입니다.`}</p>
   <div class="bar" role="img" aria-label="29일 중 ${done}일 통과"><i style="width:${done/29*100}%"></i></div><p class="sub">29일 중 ${done}일 통과</p>
   <h2>오늘 할 일</h2><div class="list">
@@ -42,7 +42,7 @@ function home(){
   ${link(`#/cards/${i}`,`단어 카드: ${d.theme}`,`${i+1}일차 단어 15개 보고 듣기`,S.d[i]&&S.d[i].seen?'봤어요':'')}
   ${link(`#/quiz/day/${i}`,'단어 퀴즈','15문제, 12개 이상 맞으면 통과',res(S.d[i]&&S.d[i].c?S.d[i]:null,15),passed(S.d[i],15))}
   ${QUIZ2[d.date]?link(`#/quiz/two/${i}`,'단어 퀴즈 2','새 문장으로 15문제',res(S.q[d.date],15),passed(S.q[d.date],15)):''}
-  ${g>=0?link(`#/g/${g}`,`문법: ${GRAMMAR[g].title}`,'설명 읽고 문제 15개',res(S.g[g],GRAMMAR[g].q.length),passed(S.g[g],GRAMMAR[g].q.length)):''}
+  ${g>=0?link(`#/g/${g}`,`문법: ${GRAMMAR[g].title}`,`설명 읽고 문제 ${GRAMMAR[g].q.length}개`,res(S.g[g],GRAMMAR[g].q.length),passed(S.g[g],GRAMMAR[g].q.length)):''}
   ${ti>=0?link(`#/talk/${ti}`,`역할 대화: ${TALKS[ti].title}`,`${TALKS[ti].who}와 영어로 말하기, 7문장`,res(S.r[TALKS[ti].date],7),passed(S.r[TALKS[ti].date],7)):''}</div>`;
 }
 let wk=0;
@@ -142,14 +142,14 @@ function run(Q,opt){
 function record(){
   const seen=Object.keys(S.w).length,strong=Object.values(S.w).filter(r=>r.b>=3).length,hard=Object.entries(S.w).filter(([w,r])=>r.x>1&&BY[w]).sort((a,b)=>b[1].x-a[1].x).slice(0,10);
   const rows=DAYS.map((d,i)=>{const g=GRAMMAR.findIndex(x=>x.date===d.date),a=S.d[i]&&S.d[i].c?`단어 ${S.d[i].best}/15`:'',b=g>=0&&S.g[g]?`문법 ${S.g[g].best}/${S.g[g].n}`:'';const c=S.q[d.date]?`단어 2 ${S.q[d.date].best}/15`:'';return a||b||c?{i,d,txt:[a,c,b].filter(Boolean).join(', '),at:(S.d[i]&&S.d[i].at)||(S.q[d.date]||S.g[g]).at}:null}).filter(Boolean);
-  const tests=Object.entries(S.t),heard=PODS.filter((_,i)=>podDone(i)).length,spoke=TALKS.filter(x=>S.r[x.date]);
+  const extra=GRAMMAR.map((g,i)=>[g,i]).filter(([g,i])=>S.g[i]&&!DAYS.some(d=>d.date===g.date)),tests=Object.entries(S.t),heard=PODS.filter((_,i)=>podDone(i)).length,spoke=TALKS.filter(x=>S.r[x.date]);
   app.innerHTML=`<h1>기록</h1><p class="sub">퀴즈에 나온 단어 ${seen}개, 오래 기억한 단어 ${strong}개, 끝까지 들은 팟캐스트 ${heard}편, 역할 대화 ${spoke.length}편</p>
-  <h2>학습일별 최고 점수</h2>${rows.length||tests.length?`<div class="list">${rows.map(r=>link(`#/day/${r.i}`,`${r.i+1}일차 ${r.d.theme}`,r.txt,nice(r.at).replace(/\(.*/,''))).join('')}${tests.map(([w,r])=>link(`#/quiz/week/${w}`,`${w}주차 단어 테스트`,`${r.best}/20`,nice(r.at).replace(/\(.*/,''))).join('')}</div>`:'<p class="sub">아직 푼 퀴즈가 없어요. 오늘 할 일부터 시작해 보세요.</p>'}
+  <h2>학습일별 최고 점수</h2>${rows.length||tests.length||extra.length?`<div class="list">${rows.map(r=>link(`#/day/${r.i}`,`${r.i+1}일차 ${r.d.theme}`,r.txt,nice(r.at).replace(/\(.*/,''))).join('')}${extra.map(([g,i])=>link(`#/g/${i}`,`${nice(g.date)} 문법`,`${g.title} ${S.g[i].best}/${S.g[i].n}`,nice(S.g[i].at).replace(/\(.*/,''))).join('')}${tests.map(([w,r])=>link(`#/quiz/week/${w}`,`${w}주차 단어 테스트`,`${r.best}/20`,nice(r.at).replace(/\(.*/,''))).join('')}</div>`:'<p class="sub">아직 푼 퀴즈가 없어요. 오늘 할 일부터 시작해 보세요.</p>'}
   ${hard.length?`<h2>자주 틀리는 단어</h2><div class="list">${hard.map(([w,r])=>`<div class="it"><div class="g"><b>${w}</b><span>${pos(BY[w])} ${BY[w].m}</span></div><div class="e">${r.x}번 틀림</div></div>`).join('')}</div>`:''}
   <h2>기록 보내기와 옮기기</h2><p class="sub">기록은 지금 쓰는 기기에만 저장되어 휴대폰과 PC의 기록은 따로 쌓입니다. 옮기려면 백업을 복사해 다른 기기에서 불러오세요.</p>
   <div class="step"><button id="sh" class="full">부모님께 기록 보내기</button><div class="row"><button id="bk">백업 복사</button><button id="rs">백업 불러오기</button></div><div id="io" aria-live="polite"></div></div>`;
   const io=$('#io'),copy=async(t,msg)=>{try{await navigator.clipboard.writeText(t);io.innerHTML=`<p>${msg}</p>`}catch(e){io.innerHTML='<p>아래 글을 길게 눌러 복사하세요.</p><textarea readonly></textarea>';io.lastChild.value=t;io.lastChild.select()}};
-  $('#sh').onclick=async()=>{const t=`영어 학습 기록 (${nice(ymd())})\n`+([...rows.map(r=>`${r.i+1}일차 ${r.d.theme}: ${r.txt}`),...tests.map(([w,r])=>`${w}주차 단어 테스트: ${r.best}/20`)].join('\n')||'아직 푼 퀴즈가 없습니다.')+`\n끝까지 들은 팟캐스트: ${heard}편`+spoke.map(x=>`\n역할 대화 ${x.title}: ${S.r[x.date].best}/${S.r[x.date].n}`).join('')+(hard.length?`\n자주 틀리는 단어: ${hard.map(x=>x[0]).join(', ')}`:'');
+  $('#sh').onclick=async()=>{const t=`영어 학습 기록 (${nice(ymd())})\n`+([...rows.map(r=>`${r.i+1}일차 ${r.d.theme}: ${r.txt}`),...extra.map(([g,i])=>`문법 ${g.title}: ${S.g[i].best}/${S.g[i].n}`),...tests.map(([w,r])=>`${w}주차 단어 테스트: ${r.best}/20`)].join('\n')||'아직 푼 퀴즈가 없습니다.')+`\n끝까지 들은 팟캐스트: ${heard}편`+spoke.map(x=>`\n역할 대화 ${x.title}: ${S.r[x.date].best}/${S.r[x.date].n}`).join('')+(hard.length?`\n자주 틀리는 단어: ${hard.map(x=>x[0]).join(', ')}`:'');
     if(navigator.share){try{await navigator.share({text:t});return}catch(e){if(e.name==='AbortError')return}}copy(t,'기록을 복사했습니다. 메신저에 붙여 넣으세요.')};
   $('#bk').onclick=()=>copy(JSON.stringify(S),'백업을 복사했습니다. 메모장이나 메신저에 붙여 넣어 보관하세요.');
   $('#rs').onclick=()=>{io.innerHTML='<p>복사해 둔 백업을 붙여 넣으세요. 지금 기록은 백업 내용으로 바뀝니다.</p><textarea aria-label="백업 내용"></textarea><button class="pri full" style="margin-top:10px">불러오기</button><p id="er"></p>';io.querySelector('button').onclick=()=>{try{const o=JSON.parse(io.querySelector('textarea').value);if(!['w','d','g','t'].every(k=>o[k]&&typeof o[k]==='object'&&!Array.isArray(o[k])))throw 0;S=Object.assign({p:{},r:{},q:{}},o);save();record()}catch(e){$('#er').textContent='백업 내용이 맞지 않습니다. 전체를 복사했는지 확인하세요.'}}};
