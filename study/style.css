@@ -92,3 +92,4 @@ main.talk{height:100dvh;min-height:0}.tl{flex:1;min-height:0;overflow-y:auto;ove
 .talk .t{border-radius:14px;padding:10px 14px}.talk .good{background:var(--oks)}.talk .bad{background:var(--nos)}.talk .t>b{display:block}.wd2{font-weight:700;font-size:18px}.wd2 .y{color:var(--ok)}.wd2 .n{opacity:.5;text-decoration:underline dotted}.talk .t small{font-size:14.5px}
 .talk .score{padding:12px 0 16px}@media(max-width:420px){#tabs a{font-size:12.5px}}
 @media(min-width:900px){.talk .list{grid-template-columns:1fr}body.run main.talk{padding-top:22px;padding-bottom:20px}}
+@media(max-width:599px){.acts:has(>:nth-child(3)){flex-wrap:wrap}.acts>:first-child:nth-last-child(3){flex:1 0 100%}}

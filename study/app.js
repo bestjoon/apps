@@ -1,6 +1,6 @@
 'use strict';
 const $=s=>document.querySelector(s),app=$('#app'),KEY='study-en-v1';
-const load=()=>{try{return Object.assign({w:{},d:{},g:{},t:{},p:{},r:{}},JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){return{w:{},d:{},g:{},t:{},p:{},r:{}}}};
+const load=()=>{try{return Object.assign({w:{},d:{},g:{},t:{},p:{},r:{},q:{}},JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){return{w:{},d:{},g:{},t:{},p:{},r:{},q:{}}}};
 let S=load();const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const pad=n=>String(n).padStart(2,'0'),ymd=(d=new Date())=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 const plus=n=>{const d=new Date();d.setDate(d.getDate()+n);return ymd(d)};
@@ -41,6 +41,7 @@ function home(){
   ${pi>=0?link(`#/pod/${pi}`,`팟캐스트: ${PODS[pi].title}`,`${mins(PODS[pi].dur)} 듣기, 화면으로 내용 보기`,podRes(pi),podDone(pi)):''}
   ${link(`#/cards/${i}`,`단어 카드: ${d.theme}`,`${i+1}일차 단어 15개 보고 듣기`,S.d[i]&&S.d[i].seen?'봤어요':'')}
   ${link(`#/quiz/day/${i}`,'단어 퀴즈','15문제, 12개 이상 맞으면 통과',res(S.d[i]&&S.d[i].c?S.d[i]:null,15),passed(S.d[i],15))}
+  ${QUIZ2[d.date]?link(`#/quiz/two/${i}`,'단어 퀴즈 2','새 문장으로 15문제',res(S.q[d.date],15),passed(S.q[d.date],15)):''}
   ${g>=0?link(`#/g/${g}`,`문법: ${GRAMMAR[g].title}`,'설명 읽고 문제 15개',res(S.g[g],GRAMMAR[g].q.length),passed(S.g[g],GRAMMAR[g].q.length)):''}
   ${ti>=0?link(`#/talk/${ti}`,`역할 대화: ${TALKS[ti].title}`,`${TALKS[ti].who}와 영어로 말하기, 7문장`,res(S.r[TALKS[ti].date],7),passed(S.r[TALKS[ti].date],7)):''}</div>`;
 }
@@ -55,7 +56,7 @@ function words(){
 }
 function day(i){
   const d=DAYS[i];if(!d)return go('#/words');
-  app.innerHTML=`<p class="sub"><a href="#/words" style="color:var(--a)">단어 목록</a></p><h1>${d.theme}</h1><p class="sub">${i+1}일차, ${nice(d.date)}</p><div class="row" style="margin:10px 0 18px"><a class="btn" href="#/cards/${i}">카드로 외우기</a><a class="btn pri" href="#/quiz/day/${i}">퀴즈 풀기</a></div>
+  app.innerHTML=`<p class="sub"><a href="#/words" style="color:var(--a)">단어 목록</a></p><h1>${d.theme}</h1><p class="sub">${i+1}일차, ${nice(d.date)}</p><div class="row acts" style="margin:10px 0 18px"><a class="btn" href="#/cards/${i}">카드로 외우기</a><a class="btn pri" href="#/quiz/day/${i}">퀴즈 풀기</a>${QUIZ2[d.date]?`<a class="btn pri" href="#/quiz/two/${i}">퀴즈 풀기 2</a>`:''}</div>
   <div class="list">${d.words.map(w=>`<div class="it word"><div class="g"><b>${w.w}<span class="ipa">[${w.ipa}]</span></b><span>${pos(w)} ${w.m}</span><span class="ex" lang="en">${esc(w.ex)}</span><span>${w.ko}</span></div><button class="ic" data-s="${w.w}" aria-label="${w.w} 발음 듣기">${spk}</button></div>`).join('')}</div>`;
   app.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>say(b.dataset.s));
 }
@@ -91,6 +92,8 @@ const KINDS=['ko','blank','hear','en','spell'];
 function quiz(type,id){
   let ws,back='#/',title,fin;
   if(type==='day'){const d=DAYS[id];if(!d)return go('#/words');ws=shuf(d.words);back='#/day/'+id;title=`${+id+1}일차 단어 퀴즈`;fin=(ok,n)=>{const r=S.d[id]||{};put(S.d,id,ok,n);if(r.seen)S.d[id].seen=1;save()}}
+  else if(type==='two'){const d=DAYS[id],L=d&&QUIZ2[d.date];if(!L)return go('#/words');
+    return run(shuf(L).map(([w,t,a,b,c,e])=>{const x=BY[w],y=`<br>${w} <span class="ipa">[${x.ipa}]</span> ${pos(x)} ${x.m}`;return t==='o'?{t,w:x,q:`<small>단어를 순서대로 누르세요</small>${a}`,o:shuf(b),ans:c,why:`<b lang="en">${c}</b>${e}${y}`}:{t,w:x,q:`<small>${a}</small><i>${b}</i>`,o:shuf(c),ans:c[0],why:`<b>${c[0]}</b>${e}${y}`}}),{back:'#/day/'+id,title:`${+id+1}일차 단어 퀴즈 2`,fin:(ok,n)=>put(S.q,d.date,ok,n)})}
   else if(type==='week'){ws=shuf(DAYS.filter(d=>d.week===+id).flatMap(d=>d.words)).slice(0,20);if(!ws.length)return go('#/words');title=`${id}주차 단어 테스트`;fin=(ok,n)=>put(S.t,id,ok,n)}
   else{ws=shuf(due()).slice(0,20);title='단어 복습';if(!ws.length)return go('#/')}
   const ks=shuf(ws.map((_,i)=>KINDS[i%5]));
@@ -138,7 +141,7 @@ function run(Q,opt){
 
 function record(){
   const seen=Object.keys(S.w).length,strong=Object.values(S.w).filter(r=>r.b>=3).length,hard=Object.entries(S.w).filter(([w,r])=>r.x>1&&BY[w]).sort((a,b)=>b[1].x-a[1].x).slice(0,10);
-  const rows=DAYS.map((d,i)=>{const g=GRAMMAR.findIndex(x=>x.date===d.date),a=S.d[i]&&S.d[i].c?`단어 ${S.d[i].best}/15`:'',b=g>=0&&S.g[g]?`문법 ${S.g[g].best}/${S.g[g].n}`:'';return a||b?{i,d,txt:[a,b].filter(Boolean).join(', '),at:(S.d[i]&&S.d[i].at)||S.g[g].at}:null}).filter(Boolean);
+  const rows=DAYS.map((d,i)=>{const g=GRAMMAR.findIndex(x=>x.date===d.date),a=S.d[i]&&S.d[i].c?`단어 ${S.d[i].best}/15`:'',b=g>=0&&S.g[g]?`문법 ${S.g[g].best}/${S.g[g].n}`:'';const c=S.q[d.date]?`단어 2 ${S.q[d.date].best}/15`:'';return a||b||c?{i,d,txt:[a,c,b].filter(Boolean).join(', '),at:(S.d[i]&&S.d[i].at)||(S.q[d.date]||S.g[g]).at}:null}).filter(Boolean);
   const tests=Object.entries(S.t),heard=PODS.filter((_,i)=>podDone(i)).length,spoke=TALKS.filter(x=>S.r[x.date]);
   app.innerHTML=`<h1>기록</h1><p class="sub">퀴즈에 나온 단어 ${seen}개, 오래 기억한 단어 ${strong}개, 끝까지 들은 팟캐스트 ${heard}편, 역할 대화 ${spoke.length}편</p>
   <h2>학습일별 최고 점수</h2>${rows.length||tests.length?`<div class="list">${rows.map(r=>link(`#/day/${r.i}`,`${r.i+1}일차 ${r.d.theme}`,r.txt,nice(r.at).replace(/\(.*/,''))).join('')}${tests.map(([w,r])=>link(`#/quiz/week/${w}`,`${w}주차 단어 테스트`,`${r.best}/20`,nice(r.at).replace(/\(.*/,''))).join('')}</div>`:'<p class="sub">아직 푼 퀴즈가 없어요. 오늘 할 일부터 시작해 보세요.</p>'}
@@ -149,7 +152,7 @@ function record(){
   $('#sh').onclick=async()=>{const t=`영어 학습 기록 (${nice(ymd())})\n`+([...rows.map(r=>`${r.i+1}일차 ${r.d.theme}: ${r.txt}`),...tests.map(([w,r])=>`${w}주차 단어 테스트: ${r.best}/20`)].join('\n')||'아직 푼 퀴즈가 없습니다.')+`\n끝까지 들은 팟캐스트: ${heard}편`+spoke.map(x=>`\n역할 대화 ${x.title}: ${S.r[x.date].best}/${S.r[x.date].n}`).join('')+(hard.length?`\n자주 틀리는 단어: ${hard.map(x=>x[0]).join(', ')}`:'');
     if(navigator.share){try{await navigator.share({text:t});return}catch(e){if(e.name==='AbortError')return}}copy(t,'기록을 복사했습니다. 메신저에 붙여 넣으세요.')};
   $('#bk').onclick=()=>copy(JSON.stringify(S),'백업을 복사했습니다. 메모장이나 메신저에 붙여 넣어 보관하세요.');
-  $('#rs').onclick=()=>{io.innerHTML='<p>복사해 둔 백업을 붙여 넣으세요. 지금 기록은 백업 내용으로 바뀝니다.</p><textarea aria-label="백업 내용"></textarea><button class="pri full" style="margin-top:10px">불러오기</button><p id="er"></p>';io.querySelector('button').onclick=()=>{try{const o=JSON.parse(io.querySelector('textarea').value);if(!['w','d','g','t'].every(k=>o[k]&&typeof o[k]==='object'&&!Array.isArray(o[k])))throw 0;S=Object.assign({p:{},r:{}},o);save();record()}catch(e){$('#er').textContent='백업 내용이 맞지 않습니다. 전체를 복사했는지 확인하세요.'}}};
+  $('#rs').onclick=()=>{io.innerHTML='<p>복사해 둔 백업을 붙여 넣으세요. 지금 기록은 백업 내용으로 바뀝니다.</p><textarea aria-label="백업 내용"></textarea><button class="pri full" style="margin-top:10px">불러오기</button><p id="er"></p>';io.querySelector('button').onclick=()=>{try{const o=JSON.parse(io.querySelector('textarea').value);if(!['w','d','g','t'].every(k=>o[k]&&typeof o[k]==='object'&&!Array.isArray(o[k])))throw 0;S=Object.assign({p:{},r:{},q:{}},o);save();record()}catch(e){$('#er').textContent='백업 내용이 맞지 않습니다. 전체를 복사했는지 확인하세요.'}}};
 }
 
 // 팟캐스트: 음성 파일과 화면 자료(podcast.js 목록, audio/*.json 장면과 대본)
