@@ -1,5 +1,5 @@
 // 인터넷이 되면 최신 파일을, 안 되면 저장해 둔 파일을 쓴다
-const C='study-en-3',F=['./','index.html','style.css','words.js','grammar.js','podcast.js','app.js','manifest.webmanifest','icon-192.png'];
+const C='study-en-4',F=['./','index.html','style.css','words.js','grammar.js','podcast.js','talk.js','app.js','manifest.webmanifest','icon-192.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(F)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('study-en-')&&x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 // 저장한 팟캐스트는 저장본에서 재생한다. 오디오는 일부분(Range)만 요청하므로 잘라서 돌려준다
